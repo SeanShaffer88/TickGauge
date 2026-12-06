@@ -18,12 +18,10 @@
   </Fragment>
 
   <Fragment>
-    <DirectoryRef Id="INSTALLFOLDER">
-      <ComponentGroup Id="ProductComponents">
-        <Component Id="BuildBenchExe" Guid="B5E6C3D2-4F5A-4B6C-9D8E-2F3A4B5C6D7E">
-          <File Id="buildbench.exe" Source="..\target\x86_64-pc-windows-msvc\release\buildbench.exe" KeyPath="yes" />
-        </Component>
-      </ComponentGroup>
-    </DirectoryRef>
+    <ComponentGroup Id="ProductComponents">
+      <Component Id="BuildBenchExe" Guid="B5E6C3D2-4F5A-4B6C-9D8E-2F3A4B5C6D7E" Directory="INSTALLFOLDER">
+        <File Id="buildbench.exe" Source="..\target\x86_64-pc-windows-msvc\release\buildbench.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
   </Fragment>
 </Wix>
