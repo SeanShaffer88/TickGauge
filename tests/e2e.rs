@@ -1,4 +1,6 @@
 //! End-to-end tests driving the public library the same way the CLI does.
+//! The scenarios shell out to `sh`, so the whole file is Unix-only.
+#![cfg(all(unix, not(target_os = "macos")))]
 
 use buildbench::compare::{compare, Threshold};
 use buildbench::profiler::{run_target, RunConfig};
