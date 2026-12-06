@@ -43,5 +43,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create ${{ github.ref_name }} `
-            BuildBench-Setup.exe BuildBench-Setup.msi BuildBench-Portable.zip `
+            packaging\Output\BuildBench-Setup.exe BuildBench-Setup.msi BuildBench-Portable.zip `
             --title "BuildBench ${{ github.ref_name }}" --notes "Offline, portable build-performance regression tool. See README for CLI usage."
