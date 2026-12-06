@@ -35,4 +35,4 @@ Name: "{group}\BuildBench CLI"; Filename: "{app}\{#MyAppExeName}"; Parameters: "
 Name: "{autodesktop}\BuildBench"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Name: "Launch BuildBench"; Filename: "{app}\{#MyAppExeName}"; Parameters: "gui"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Parameters: "gui"; Description: "Launch BuildBench"; Flags: nowait postinstall skipifsilent
