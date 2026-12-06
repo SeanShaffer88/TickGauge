@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- BuildBench WiX bundle -> produces BuildBench-Setup.msi
-     Build first: cargo build --release --features gui --target x86_64-pc-windows-msvc
-     Then: candle packaging\buildbench.wxs && light buildbench.wixobj -o BuildBench-Setup.msi -->
+<!-- BuildBench WiX bundle, produces BuildBench-Setup.msi.
+     Build first: cargo build (release, features gui, target x86_64-pc-windows-msvc)
+     Then: wix build packaging\buildbench.wxs -arch x64 -o BuildBench-Setup.msi -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="BuildBench" Manufacturer="ProTechSean" Version="0.1.0" UpgradeCode="9A4D2B1F-3C5E-4F6B-8D7C-1E2F3A4B5C6D" Scope="perMachine">
     <MajorUpgrade DowngradeErrorMessage="A newer version of BuildBench is already installed." />
