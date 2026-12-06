@@ -122,6 +122,8 @@ Compress-Archive target\x86_64-pc-windows-msvc\release\buildbench.exe BuildBench
 # Setup.msi:  candle packaging\buildbench.wxs && light buildbench.wixobj -o BuildBench-Setup.msi
 ```
 
+Pushing a `v*.*.*` tag triggers `.github/workflows/release.yml`, which builds the Windows binary and publishes all three artifacts (`BuildBench-Setup.exe`, `BuildBench-Setup.msi`, `BuildBench-Portable.zip`) to the GitHub release automatically.
+
 The app is portable by design: it writes only to a `.buildbench/` directory in the current working directory and never touches the network or registry.
 
 ## Privacy
