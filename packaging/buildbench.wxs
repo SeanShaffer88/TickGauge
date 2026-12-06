@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- BuildBench WiX bundle, produces BuildBench-Setup.msi.
+<!-- BuildBench WiX v4 bundle, produces BuildBench-Setup.msi.
      Build first: cargo build (release, features gui, target x86_64-pc-windows-msvc)
      Then: wix build packaging\buildbench.wxs -arch x64 -o BuildBench-Setup.msi -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
@@ -9,14 +9,14 @@
     <Feature Id="Main" Title="BuildBench" Level="1">
       <ComponentGroupRef Id="ProductComponents" />
     </Feature>
-  </Package>
-  <Fragment>
     <StandardDirectory Id="ProgramFiles64Folder">
-      <ComponentGroup Id="ProductComponents" Directory="ProgramFiles64Folder">
-        <Component Id="BuildBenchExe" Guid="B5E6C3D2-4F5A-4B6C-9D8E-2F3A4B5C6D7E">
-          <File Id="buildbench.exe" Source="..\target\x86_64-pc-windows-msvc\release\buildbench.exe" KeyPath="yes" />
-        </Component>
-      </ComponentGroup>
+      <Directory Id="INSTALLFOLDER" Name="BuildBench">
+        <ComponentGroup Id="ProductComponents">
+          <Component Id="BuildBenchExe" Guid="B5E6C3D2-4F5A-4B6C-9D8E-2F3A4B5C6D7E">
+            <File Id="buildbench.exe" Source="..\target\x86_64-pc-windows-msvc\release\buildbench.exe" KeyPath="yes" />
+          </Component>
+        </ComponentGroup>
+      </Directory>
     </StandardDirectory>
-  </Fragment>
+  </Package>
 </Wix>
