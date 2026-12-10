@@ -1,4 +1,10 @@
-# BuildBench (TickGauge)
+# TickGauge
+
+Compare frame times, memory use, and speed between software builds.
+
+Download the Windows release. Its files use the older BuildBench name.
+
+[Downloads](https://github.com/SeanShaffer88/TickGauge/releases)
 
 BuildBench measures **frame times, memory footprints, and execution speed** across software and game builds to **flag performance regressions early**. It ships as a single portable Windows executable with both a **headless CLI** (for CI, scripts, and AI coding agents) and a **dark, dockable desktop GUI** with full parity. It runs **100% locally — zero telemetry, zero ads**.
 
