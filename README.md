@@ -2,11 +2,20 @@
 
 Compare frame times, memory use, and speed between software builds.
 
+**On this page:** [Start here](#start-here) · [Guide](#help-and-reference)
+
+## Start here
+
 Download the Windows release. Its files use the older BuildBench name.
 
 [Downloads](https://github.com/SeanShaffer88/TickGauge/releases)
 
 BuildBench measures **frame times, memory footprints, and execution speed** across software and game builds to **flag performance regressions early**. It ships as a single portable Windows executable with both a **headless CLI** (for CI, scripts, and AI coding agents) and a **dark, dockable desktop GUI** with full parity. It runs **100% locally — zero telemetry, zero ads**.
+
+## Help and reference
+
+<details>
+<summary>Usage and troubleshooting</summary>
 
 ## Features
 
@@ -29,6 +38,66 @@ cargo build --release
 # CLI + desktop GUI
 cargo build --release --features gui --target x86_64-pc-windows-msvc
 ```
+
+## GUI
+
+```bash
+buildbench gui
+```
+
+Dark charcoal/crimson (Gruvbox Dark-inspired) window with a dockable left panel of collapsible drawers (Target, Run options, Actions), a results list, status bar, and plain-English tooltips on every control. Run / Save-as-Baseline / Compare mirror the CLI exactly.
+
+## Project layout
+
+```
+src/
+  main.rs        entry point
+  lib.rs         module root
+  cli.rs         clap CLI (run / compare / runs / baseline / report / gui)
+  profiler.rs    process runner, memory/CPU sampler, timeout, frame-log ingest
+  metrics.rs     percentile + frame statistics aggregation
+  store.rs       JSON artifact store + baseline pointer
+  compare.rs     baseline comparison & regression thresholds
+  report.rs      console table + JSON reporters
+  ui.rs          Win32 GUI (Windows, feature "gui")
+  util.rs        timestamps, hardware label, git commit capture
+tests/e2e.rs     end-to-end runner/compare tests
+```
+
+## Release packaging
+
+All artifacts are produced from a single release binary; no installer frameworks are required at runtime.
+
+| Artifact | How |
+|----------|-----|
+| `BuildBench-Setup.exe` | Inno Setup script at `packaging/buildbench.iss` (see notes below) |
+| `BuildBench-Setup.msi` | WiX v4/v5 bundle at `packaging/buildbench.wxs` |
+| `BuildBench-Portable.zip` | zip the release `buildbench.exe` — fully portable, stores artifacts in `./.buildbench` next to the exe |
+
+```powershell
+cargo build --release --features gui --target x86_64-pc-windows-msvc
+# Portable:
+Compress-Archive target\x86_64-pc-windows-msvc\release\buildbench.exe BuildBench-Portable.zip
+# Setup.exe:  iscc packaging\buildbench.iss
+# Setup.msi:  candle packaging\buildbench.wxs && light buildbench.wixobj -o BuildBench-Setup.msi
+```
+
+Pushing a `v*.*.*` tag triggers `.github/workflows/release.yml`, which builds the Windows binary and publishes all three artifacts (`BuildBench-Setup.exe`, `BuildBench-Setup.msi`, `BuildBench-Portable.zip`) to the GitHub release automatically.
+
+The app is portable by design: it writes only to a `.buildbench/` directory in the current working directory and never touches the network or registry.
+
+## Privacy
+
+Zero telemetry, zero network calls, no accounts. All data stays in local `.buildbench/` JSON artifacts.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+</details>
+
+<details>
+<summary>Build, tests and automation</summary>
 
 ## CLI usage
 
@@ -78,31 +147,6 @@ buildbench run --tag "$CANDIDATE_SHA" --json -- . || echo "REGRESSION: see JSON 
 
 The JSON report contains `passed`, `regressions[]`, and per-metric `baseline`/`candidate`/`delta_pct`/`regressed` fields.
 
-## GUI
-
-```bash
-buildbench gui
-```
-
-Dark charcoal/crimson (Gruvbox Dark-inspired) window with a dockable left panel of collapsible drawers (Target, Run options, Actions), a results list, status bar, and plain-English tooltips on every control. Run / Save-as-Baseline / Compare mirror the CLI exactly.
-
-## Project layout
-
-```
-src/
-  main.rs        entry point
-  lib.rs         module root
-  cli.rs         clap CLI (run / compare / runs / baseline / report / gui)
-  profiler.rs    process runner, memory/CPU sampler, timeout, frame-log ingest
-  metrics.rs     percentile + frame statistics aggregation
-  store.rs       JSON artifact store + baseline pointer
-  compare.rs     baseline comparison & regression thresholds
-  report.rs      console table + JSON reporters
-  ui.rs          Win32 GUI (Windows, feature "gui")
-  util.rs        timestamps, hardware label, git commit capture
-tests/e2e.rs     end-to-end runner/compare tests
-```
-
 ## Testing
 
 ```bash
@@ -110,32 +154,4 @@ cargo test                                  # unit + e2e (cross-platform)
 cargo check --target x86_64-pc-windows-msvc --features gui   # verify Windows GUI compiles
 ```
 
-## Release packaging
-
-All artifacts are produced from a single release binary; no installer frameworks are required at runtime.
-
-| Artifact | How |
-|----------|-----|
-| `BuildBench-Setup.exe` | Inno Setup script at `packaging/buildbench.iss` (see notes below) |
-| `BuildBench-Setup.msi` | WiX v4/v5 bundle at `packaging/buildbench.wxs` |
-| `BuildBench-Portable.zip` | zip the release `buildbench.exe` — fully portable, stores artifacts in `./.buildbench` next to the exe |
-
-```powershell
-cargo build --release --features gui --target x86_64-pc-windows-msvc
-# Portable:
-Compress-Archive target\x86_64-pc-windows-msvc\release\buildbench.exe BuildBench-Portable.zip
-# Setup.exe:  iscc packaging\buildbench.iss
-# Setup.msi:  candle packaging\buildbench.wxs && light buildbench.wixobj -o BuildBench-Setup.msi
-```
-
-Pushing a `v*.*.*` tag triggers `.github/workflows/release.yml`, which builds the Windows binary and publishes all three artifacts (`BuildBench-Setup.exe`, `BuildBench-Setup.msi`, `BuildBench-Portable.zip`) to the GitHub release automatically.
-
-The app is portable by design: it writes only to a `.buildbench/` directory in the current working directory and never touches the network or registry.
-
-## Privacy
-
-Zero telemetry, zero network calls, no accounts. All data stays in local `.buildbench/` JSON artifacts.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+</details>
