@@ -74,20 +74,18 @@ All artifacts are produced from a single release binary; no installer frameworks
 | Artifact | How |
 |----------|-----|
 | `TickGauge-Setup.exe` | Inno Setup script at `packaging/buildbench.iss` (see notes below) |
-| `TickGauge-Setup.msi` | WiX v4/v5 bundle at `packaging/buildbench.wxs` |
 | `TickGauge-Portable.zip` | zip the release `buildbench.exe` — fully portable, stores artifacts in `./.buildbench` next to the exe |
 
-> Packaging note: this repo ships an MSI and a plain zip portable. That shape differs from the owner's standard release shape (Setup.exe + a PortableApps `.paf.exe` + SHA256SUMS.txt, no MSI). The three formats above stay as they are until the owner picks a new shape for this repo. No format was swapped in silence.
+> Packaging note: the owner picked this shape for this repo on 2026-12-11. The release ships one Setup.exe and one plain zip portable. The release ships no MSI.
 
 ```powershell
 cargo build --release --features gui --target x86_64-pc-windows-msvc
 # Portable:
 Compress-Archive target\x86_64-pc-windows-msvc\release\buildbench.exe TickGauge-Portable.zip
 # Setup.exe:  iscc packaging\buildbench.iss
-# Setup.msi:  candle packaging\buildbench.wxs && light buildbench.wixobj -o TickGauge-Setup.msi
 ```
 
-Pushing a `v*.*.*` tag triggers `.github/workflows/release.yml`, which builds the Windows binary and publishes all three artifacts (`TickGauge-Setup.exe`, `TickGauge-Setup.msi`, `TickGauge-Portable.zip`) to the GitHub release automatically.
+Pushing a `v*.*.*` tag triggers `.github/workflows/release.yml`, which builds the Windows binary and publishes both artifacts (`TickGauge-Setup.exe`, `TickGauge-Portable.zip`) to the GitHub release automatically.
 
 The app is portable by design: it writes only to a `.buildbench/` directory in the current working directory and never touches the network or registry.
 
