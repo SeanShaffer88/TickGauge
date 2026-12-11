@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.1
+
+- The release workflow no longer builds the MSI file.
+- The release workflow no longer publishes the MSI file.
+- The WiX source file is removed.
+- The Setup.exe installer stays in the release.
+- The Portable.zip file stays in the release.
+- The portable shape does not change.
+
 ## v0.2.0
 
 - TickGauge is now the product name.

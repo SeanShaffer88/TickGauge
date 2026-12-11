@@ -1,7 +1,7 @@
 ; TickGauge Inno Setup script -> produces TickGauge-Setup.exe
 ; Build first:  cargo build --release --features gui --target x86_64-pc-windows-msvc
 #define MyAppName "TickGauge"
-#define MyAppVersion "0.2.0"
+#define MyAppVersion "0.2.1"
 #define MyAppPublisher "ProTechSean"
 #define MyAppExeName "buildbench.exe"
 

@@ -72,14 +72,13 @@ design detail.
   presents as TickGauge in the CLI name (with `buildbench` as a
   visible alias), the GUI title, JSON (`"tool": "tickgauge"`), and
   the package file names.
-- Inno `AppId` and the WiX component GUID did not change, so an
+- The Inno `AppId` did not change, so an
   upgrade from a BuildBench-named install lands in place. The Inno
   install folder and Start menu group now use the TickGauge name.
-- Packaging conflict, left open on purpose: the release still builds
-  an MSI and a plain zip portable. The owner's standard shape is
-  Setup.exe + `.paf.exe` + SHA256SUMS.txt with no MSI. This batch
-  renames the three existing artifacts and changes nothing else
-  about the packaging system.
+- Packaging conflict, resolved on 2026-12-11: the owner picked
+  Setup.exe + Portable.zip for this repo. Release v0.2.1 removes
+  the MSI. The workflow no longer builds the MSI. The WiX source
+  file is deleted. The portable shape does not change.
 
 ## CI
 
@@ -94,13 +93,13 @@ design detail.
   proof are still owed. `cargo check --target
   x86_64-pc-windows-msvc --features gui` passes from Linux; a compile
   check is not a runtime proof.
-- Inno, WiX, and the release workflow were edited as text and not
-  executed. The three artifacts were not built from this commit.
+- Inno and the release workflow were edited as text and not
+  executed. The artifacts were not built from this commit.
 
 ## Release v0.2.0
 
 - Release base: main at merge commit 4b685cc (PR #4).
-- Version sources: Cargo.toml, Cargo.lock (buildbench package), packaging/buildbench.iss, and packaging/buildbench.wxs, all set to 0.2.0. Prior release was v0.1.0, so 0.2.0 is the next minor.
+- Version sources: Cargo.toml, Cargo.lock (buildbench package), and packaging/buildbench.iss, all set to 0.2.0. The packaging/buildbench.wxs file also held 0.2.0 at that time. Prior release was v0.1.0, so 0.2.0 is the next minor.
 - Release mechanics: pushing tag v0.2.0 triggers .github/workflows/release.yml on windows-latest. It builds and publishes TickGauge-Setup.exe, TickGauge-Setup.msi, and TickGauge-Portable.zip. The binary inside keeps the buildbench name for compatibility.
 - Still Unverified: the packaged Windows 11 x64 proof (GUI and CLI run, save, compare on one fixture; install, upgrade, uninstall, portable move). The tag run is the first build of these artifacts from this code.
-- Open call: the artifact set still uses an MSI and a plain zip, not SEAN's standing Setup + .paf.exe + SHA256SUMS shape. Left as-is for this release per the earlier flag.
+- Open call: the artifact set for v0.2.0 used an MSI and a plain zip. SEAN closed this call on 2026-12-11. Release v0.2.1 drops the MSI and keeps Setup.exe + Portable.zip.
