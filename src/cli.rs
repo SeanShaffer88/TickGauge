@@ -1,4 +1,8 @@
-//! Command-line interface for BuildBench.
+//! Command-line interface for TickGauge.
+//!
+//! The binary file keeps the old `buildbench` name, so existing
+//! scripts and automation keep working. The tool presents itself as
+//! TickGauge in help text, output, and JSON.
 
 use crate::compare::Threshold;
 use crate::profiler::{run_target, RunConfig};
@@ -10,9 +14,10 @@ use std::process::ExitCode;
 
 #[derive(Parser)]
 #[command(
-    name = "buildbench",
+    name = "tickgauge",
+    visible_alias = "buildbench",
     version,
-    about = "Measure frame times, memory, and execution speed across builds; flag performance regressions early. 100% local, zero telemetry."
+    about = "TickGauge: measure frame times, memory, and execution speed across builds; flag performance regressions early. 100% local, zero telemetry."
 )]
 pub struct Cli {
     /// Directory for local artifacts (default: ./.buildbench)
@@ -117,6 +122,15 @@ pub enum BaselineAction {
     Clear,
 }
 
+/// Exit code for a comparison verdict: 0 pass, 1 fail, 2 inconclusive.
+fn verdict_exit_code(cmp: &crate::compare::Comparison) -> ExitCode {
+    match cmp.verdict {
+        crate::compare::Verdict::Pass => ExitCode::SUCCESS,
+        crate::compare::Verdict::Fail => ExitCode::from(1),
+        crate::compare::Verdict::Inconclusive => ExitCode::from(2),
+    }
+}
+
 fn parse_env(pairs: &[String]) -> Result<Vec<(String, String)>, String> {
     pairs
         .iter()
@@ -129,9 +143,8 @@ fn parse_env(pairs: &[String]) -> Result<Vec<(String, String)>, String> {
 }
 
 fn resolve_run_id(store: &Store, id_or_tag: &str) -> Result<String, String> {
-    if store.runs_dir().join(format!("{id_or_tag}.json")).exists() {
-        return Ok(id_or_tag.to_string());
-    }
+    // Match against the saved records only. Raw input never becomes a
+    // file path here; the store guard checks ids again on load.
     let mut matches: Vec<String> = store
         .list_runs()
         .map_err(|e| e.to_string())?
@@ -142,7 +155,10 @@ fn resolve_run_id(store: &Store, id_or_tag: &str) -> Result<String, String> {
     match matches.len() {
         1 => Ok(matches.remove(0)),
         0 => Err(format!("no run found matching '{id_or_tag}'")),
-        _ => Err(format!("'{id_or_tag}' is ambiguous ({} matches)", matches.len())),
+        _ => Err(format!(
+            "'{id_or_tag}' is ambiguous ({} matches)",
+            matches.len()
+        )),
     }
 }
 
@@ -150,7 +166,7 @@ pub fn run() -> ExitCode {
     match run_inner() {
         Ok(code) => code,
         Err(e) => {
-            eprintln!("buildbench: error: {e}");
+            eprintln!("tickgauge: error: {e}");
             ExitCode::from(2)
         }
     }
@@ -189,6 +205,7 @@ fn run_inner() -> Result<ExitCode, String> {
                 frame_log,
                 frames_from_stdout,
                 spike_ms,
+                ..RunConfig::default()
             };
             let outcome = run_target(&cfg).map_err(|e| format!("failed to run target: {e}"))?;
             let rec = RunRecord::new(
@@ -203,8 +220,20 @@ fn run_inner() -> Result<ExitCode, String> {
             );
             let id = store.save_run(&rec).map_err(|e| e.to_string())?;
 
+            // A failed or timed-out run is saved as diagnostics only.
+            // It never becomes the baseline, even when asked.
+            let run_clean = crate::store::run_is_clean(&rec);
+            let mut baseline_set = false;
             if baseline {
-                store.set_baseline(&id).map_err(|e| e.to_string())?;
+                if run_clean {
+                    store.set_baseline(&id).map_err(|e| e.to_string())?;
+                    baseline_set = true;
+                } else {
+                    eprintln!(
+                        "tickgauge: note: run {id} {} and was not set as the baseline; a baseline must finish on time with exit code 0",
+                        if outcome.timed_out { "timed out" } else { "did not exit with code 0" }
+                    );
+                }
             }
 
             if json {
@@ -214,8 +243,12 @@ fn run_inner() -> Result<ExitCode, String> {
             }
             println!("saved run: {id}");
 
-            let baseline_id = if baseline {
+            let baseline_id = if baseline_set {
                 Some(id.clone())
+            } else if baseline {
+                // The asked-for baseline was refused. Compare against
+                // the prior baseline, if one exists.
+                store.baseline_id().map_err(|e| e.to_string())?
             } else {
                 store.baseline_id().map_err(|e| e.to_string())?
             };
@@ -226,16 +259,27 @@ fn run_inner() -> Result<ExitCode, String> {
                         let cmp = crate::compare::compare(
                             &base,
                             &rec,
-                            Threshold { pct: threshold_pct, abs: threshold_abs },
+                            Threshold {
+                                pct: threshold_pct,
+                                abs: threshold_abs,
+                            },
                         );
                         if json {
-                            println!("{}", serde_json::to_string_pretty(&comparison_json(&cmp)).unwrap());
+                            println!(
+                                "{}",
+                                serde_json::to_string_pretty(&comparison_json(&cmp)).unwrap()
+                            );
                         } else {
                             println!("{}", render_comparison_console(&cmp));
                         }
-                        return Ok(if cmp.passed { ExitCode::SUCCESS } else { ExitCode::from(1) });
+                        return Ok(verdict_exit_code(&cmp));
                     }
                 }
+            }
+            // A run that failed or timed out, with no comparison to
+            // report, still exits non-zero: it did not succeed.
+            if outcome.timed_out || outcome.exit_code != Some(0) {
+                return Ok(ExitCode::from(1));
             }
             Ok(ExitCode::SUCCESS)
         }
@@ -252,17 +296,27 @@ fn run_inner() -> Result<ExitCode, String> {
                 None => store
                     .baseline_id()
                     .map_err(|e| e.to_string())?
-                    .ok_or("no baseline set (use `buildbench baseline set <id>` or --against)")?,
+                    .ok_or("no baseline set (use `tickgauge baseline set <id>` or --against)")?,
             };
             let cand = store.load_run(&cand_id).map_err(|e| e.to_string())?;
             let base = store.load_run(&base_id).map_err(|e| e.to_string())?;
-            let cmp = crate::compare::compare(&base, &cand, Threshold { pct: threshold_pct, abs: threshold_abs });
+            let cmp = crate::compare::compare(
+                &base,
+                &cand,
+                Threshold {
+                    pct: threshold_pct,
+                    abs: threshold_abs,
+                },
+            );
             if json {
-                println!("{}", serde_json::to_string_pretty(&comparison_json(&cmp)).unwrap());
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&comparison_json(&cmp)).unwrap()
+                );
             } else {
                 println!("{}", render_comparison_console(&cmp));
             }
-            Ok(if cmp.passed { ExitCode::SUCCESS } else { ExitCode::from(1) })
+            Ok(verdict_exit_code(&cmp))
         }
         Commands::Runs { json } => {
             let runs = store.list_runs().map_err(|e| e.to_string())?;
@@ -273,7 +327,15 @@ fn run_inner() -> Result<ExitCode, String> {
                 println!("no saved runs in {}", store.root.display());
             } else {
                 for r in &runs {
-                    println!("{}  tag={:<16} wall={:.1}ms  peak_ws={}B  {}", r.id, r.tag, r.metrics.wall_time_ms, r.metrics.peak_working_set_bytes, r.created_at);
+                    let peak = r
+                        .metrics
+                        .peak_working_set_bytes
+                        .map(|v| format!("{v}B"))
+                        .unwrap_or_else(|| "unavailable".to_string());
+                    println!(
+                        "{}  tag={:<16} wall={:.1}ms  peak_ws={}  {}",
+                        r.id, r.tag, r.metrics.wall_time_ms, peak, r.created_at
+                    );
                 }
             }
             Ok(ExitCode::SUCCESS)

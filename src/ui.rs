@@ -402,10 +402,14 @@ fn do_run_inner(app: &App, as_baseline: bool) {
                     &cwd,
                 );
                 let id = store.save_run(&rec).unwrap_or_else(|e| format!("save error: {e}"));
-                if as_baseline {
-                    let _ = store.set_baseline(&id);
-                }
                 let mut text = crate::report::render_run_console(&rec);
+                if as_baseline {
+                    // A failed or timed-out run is refused as a
+                    // baseline by the store; say so in the results.
+                    if let Err(e) = store.set_baseline(&id) {
+                        text.push_str(&format!("\nbaseline not set: {e}\n"));
+                    }
+                }
                 if let Ok(Some(bid)) = store.baseline_id() {
                     if bid != id {
                         if let Ok(base) = store.load_run(&bid) {
@@ -629,7 +633,7 @@ pub fn run_gui() -> Result<ExitCode, String> {
         wc.lpszClassName = wcname.as_ptr();
         RegisterClassExW(&wc);
 
-        let title = wide("BuildBench - Performance Regression Bench");
+        let title = wide("TickGauge - Performance Regression Bench");
         let hwnd = CreateWindowExW(
             0,
             wcname.as_ptr(),
