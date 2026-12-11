@@ -18,20 +18,20 @@ jobs:
       - name: Build release binary (CLI + GUI)
         run: cargo build --release --features gui --target x86_64-pc-windows-msvc
 
-      - name: BuildBench-Portable.zip
+      - name: TickGauge-Portable.zip
         shell: pwsh
         run: |
           $exe = "target\x86_64-pc-windows-msvc\release\buildbench.exe"
-          Compress-Archive -Path $exe -DestinationPath BuildBench-Portable.zip -Force
+          Compress-Archive -Path $exe -DestinationPath TickGauge-Portable.zip -Force
 
-      - name: Install WiX and build BuildBench-Setup.msi
+      - name: Install WiX and build TickGauge-Setup.msi
         shell: pwsh
         run: |
           dotnet tool install --global wix --version 4.0.5
           $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
-          wix build packaging\buildbench.wxs -arch x64 -o BuildBench-Setup.msi
+          wix build packaging\buildbench.wxs -arch x64 -o TickGauge-Setup.msi
 
-      - name: Install Inno Setup and build BuildBench-Setup.exe
+      - name: Install Inno Setup and build TickGauge-Setup.exe
         shell: pwsh
         run: |
           choco install innosetup -y
@@ -43,5 +43,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create ${{ github.ref_name }} `
-            packaging\Output\BuildBench-Setup.exe BuildBench-Setup.msi BuildBench-Portable.zip `
-            --title "BuildBench ${{ github.ref_name }}" --notes "Offline, portable build-performance regression tool. See README for CLI usage."
+            packaging\Output\TickGauge-Setup.exe TickGauge-Setup.msi TickGauge-Portable.zip `
+            --title "TickGauge ${{ github.ref_name }}" --notes "Offline, portable build-performance regression tool. See README for CLI usage."

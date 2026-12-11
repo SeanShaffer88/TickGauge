@@ -23,4 +23,7 @@ jobs:
           targets: x86_64-pc-windows-msvc
       - run: cargo check --target x86_64-pc-windows-msvc
       - run: cargo check --target x86_64-pc-windows-msvc --features gui
-      - run: cargo test --target x86_64-pc-windows-msvc --no-run
+      # Run the suite on Windows, do not just build it. The e2e
+      # fixtures shell out to `sh`, so they are Unix-only by cfg and
+      # report as absent here; the unit suite runs in full.
+      - run: cargo test --target x86_64-pc-windows-msvc

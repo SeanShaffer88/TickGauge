@@ -23,6 +23,18 @@ pub fn percentile(samples: &[f64], p: f64) -> f64 {
     }
 }
 
+/// Largest frame time (ms) a sample may hold and still count as data.
+/// One hour is far above any real frame. A larger value is a bad read,
+/// not a slow frame.
+pub const MAX_FRAME_MS: f64 = 3_600_000.0;
+
+/// True when `v` is a usable frame-time sample: finite, not negative,
+/// and not above [`MAX_FRAME_MS`]. Every parse path and the summary
+/// code use this one check, so bad samples cannot enter by any route.
+pub fn valid_frame_sample(v: f64) -> bool {
+    v.is_finite() && (0.0..=MAX_FRAME_MS).contains(&v)
+}
+
 /// Summary statistics for a series of frame/tick times (milliseconds).
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct FrameStats {
@@ -41,12 +53,22 @@ pub struct FrameStats {
 /// Summarize raw frame-time samples (ms). `spike_threshold_ms` marks spikes;
 /// when `None`, a spike is any sample above `2 * average`.
 pub fn summarize_frames(samples: &[f64], spike_threshold_ms: Option<f64>) -> FrameStats {
-    if samples.is_empty() {
+    // Drop bad samples first. A caller may hand in raw parsed values;
+    // one bad value must not poison the average or the percentiles.
+    let clean: Vec<f64> = samples
+        .iter()
+        .cloned()
+        .filter(|&v| valid_frame_sample(v))
+        .collect();
+    if clean.is_empty() {
         return FrameStats::default();
     }
+    let samples = &clean[..];
     let sum: f64 = samples.iter().sum();
     let avg = sum / samples.len() as f64;
-    let threshold = spike_threshold_ms.unwrap_or(avg * 2.0);
+    let threshold = spike_threshold_ms
+        .filter(|t| valid_frame_sample(*t))
+        .unwrap_or(avg * 2.0);
     let spikes = samples.iter().filter(|&&s| s > threshold).count() as u64;
     FrameStats {
         count: samples.len() as u64,
@@ -118,6 +140,28 @@ mod tests {
         let s = summarize_frames(&[], None);
         assert_eq!(s.count, 0);
         assert_eq!(s.avg_ms, 0.0);
+    }
+
+    #[test]
+    fn summarize_drops_invalid_samples() {
+        let data = vec![
+            10.0,
+            -5.0,
+            f64::NAN,
+            f64::INFINITY,
+            20.0,
+            MAX_FRAME_MS + 1.0,
+        ];
+        let s = summarize_frames(&data, None);
+        assert_eq!(s.count, 2);
+        assert!((s.avg_ms - 15.0).abs() < 1e-9);
+        assert!((s.max_ms - 20.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn summarize_all_invalid_is_empty() {
+        let s = summarize_frames(&[-1.0, f64::NAN], None);
+        assert_eq!(s.count, 0);
     }
 
     #[test]

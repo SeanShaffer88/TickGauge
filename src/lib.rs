@@ -1,4 +1,4 @@
-//! BuildBench: measure frame times, memory footprints, and execution speed
+//! TickGauge: measure frame times, memory footprints, and execution speed
 //! across software/game builds to flag performance regressions early.
 //! Fully offline, portable, zero telemetry.
 

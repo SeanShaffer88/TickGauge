@@ -1,6 +1,6 @@
-; BuildBench Inno Setup script -> produces BuildBench-Setup.exe
+; TickGauge Inno Setup script -> produces TickGauge-Setup.exe
 ; Build first:  cargo build --release --features gui --target x86_64-pc-windows-msvc
-#define MyAppName "BuildBench"
+#define MyAppName "TickGauge"
 #define MyAppVersion "0.1.0"
 #define MyAppPublisher "ProTechSean"
 #define MyAppExeName "buildbench.exe"
@@ -10,10 +10,10 @@ AppId={{8F3C1A2E-7B4D-4E5A-9C6B-2D1F0A8E5B3C}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={autopf}\BuildBench
-DefaultGroupName=BuildBench
+DefaultDirName={autopf}\TickGauge
+DefaultGroupName=TickGauge
 DisableProgramGroupPage=yes
-OutputBaseFilename=BuildBench-Setup
+OutputBaseFilename=TickGauge-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -30,9 +30,9 @@ Name: "desktopicon"; Description: "Create a &desktop icon"; GroupDescription: "A
 Source: "..\target\x86_64-pc-windows-msvc\release\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\BuildBench"; Filename: "{app}\{#MyAppExeName}"
-Name: "{group}\BuildBench CLI"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--help"
-Name: "{autodesktop}\BuildBench"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{group}\TickGauge"; Filename: "{app}\{#MyAppExeName}"
+Name: "{group}\TickGauge CLI"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--help"
+Name: "{autodesktop}\TickGauge"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Parameters: "gui"; Description: "Launch BuildBench"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Parameters: "gui"; Description: "Launch TickGauge"; Flags: nowait postinstall skipifsilent
