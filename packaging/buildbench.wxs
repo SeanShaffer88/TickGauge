@@ -3,7 +3,7 @@
      Build first: cargo build (release, features gui, target x86_64-pc-windows-msvc)
      Then: wix build packaging\buildbench.wxs -arch x64 -o BuildBench-Setup.msi -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="TickGauge" Manufacturer="ProTechSean" Version="0.1.0" UpgradeCode="9A4D2B1F-3C5E-4F6B-8D7C-1E2F3A4B5C6D" Scope="perMachine">
+  <Package Name="TickGauge" Manufacturer="ProTechSean" Version="0.2.0" UpgradeCode="9A4D2B1F-3C5E-4F6B-8D7C-1E2F3A4B5C6D" Scope="perMachine">
     <MajorUpgrade DowngradeErrorMessage="A newer version of TickGauge is already installed." />
     <MediaTemplate EmbedCab="yes" />
     <Feature Id="Main" Title="TickGauge" Level="1">

@@ -96,3 +96,11 @@ design detail.
   check is not a runtime proof.
 - Inno, WiX, and the release workflow were edited as text and not
   executed. The three artifacts were not built from this commit.
+
+## Release v0.2.0
+
+- Release base: main at merge commit 4b685cc (PR #4).
+- Version sources: Cargo.toml, Cargo.lock (buildbench package), packaging/buildbench.iss, and packaging/buildbench.wxs, all set to 0.2.0. Prior release was v0.1.0, so 0.2.0 is the next minor.
+- Release mechanics: pushing tag v0.2.0 triggers .github/workflows/release.yml on windows-latest. It builds and publishes TickGauge-Setup.exe, TickGauge-Setup.msi, and TickGauge-Portable.zip. The binary inside keeps the buildbench name for compatibility.
+- Still Unverified: the packaged Windows 11 x64 proof (GUI and CLI run, save, compare on one fixture; install, upgrade, uninstall, portable move). The tag run is the first build of these artifacts from this code.
+- Open call: the artifact set still uses an MSI and a plain zip, not SEAN's standing Setup + .paf.exe + SHA256SUMS shape. Left as-is for this release per the earlier flag.

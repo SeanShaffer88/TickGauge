@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.0
 
 - TickGauge is now the product name.
 - The tool shows the TickGauge name in help text, output, and JSON.

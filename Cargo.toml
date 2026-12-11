@@ -1,6 +1,6 @@
 [package]
 name = "buildbench"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Measures frame times, memory footprints, and execution speed across builds to flag performance regressions early."
 license = "MIT"
