@@ -103,3 +103,12 @@ design detail.
 - Release mechanics: pushing tag v0.2.0 triggers .github/workflows/release.yml on windows-latest. It builds and publishes TickGauge-Setup.exe, TickGauge-Setup.msi, and TickGauge-Portable.zip. The binary inside keeps the buildbench name for compatibility.
 - Still Unverified: the packaged Windows 11 x64 proof (GUI and CLI run, save, compare on one fixture; install, upgrade, uninstall, portable move). The tag run is the first build of these artifacts from this code.
 - Open call: the artifact set for v0.2.0 used an MSI and a plain zip. SEAN closed this call on 2026-12-11. Release v0.2.1 drops the MSI and keeps Setup.exe + Portable.zip.
+
+## Roadmap evidence — 2026-12-13
+
+- **Scope and evidence:** v0.2.1 source at `cfa6b39`; 20 unchanged and 20 deliberately slowed runs on one Linux x64 container, using the same Python fixture, command, and profile. Each run emitted 120 frame samples and held a fixed 24 MiB allocation.
+- **Result:** unchanged runs had 1.63% frame-average CV and 0.11% peak-working-set CV, but 7.88% p95, 24.21% p99, 29.58% max, and 183.71% spike-count CV. At the 5% default, 18/19 unchanged comparisons failed; all 20 controlled 20% slowdowns failed. This synthetic workload shows that one universal threshold can still overreact to normal tail noise.
+- **Decision:** keep the default unchanged until a representative Windows 11 x64 workload is measured. Do not treat this Linux fixture as game-performance or Windows-package proof.
+- **Report check:** CLI and desktop call the shared report renderers. The added test verifies that missing sampled metrics and an incompatible command are explained in an inconclusive console report. This does not prove the GUI renders correctly at runtime.
+- **Trap:** when testing a slowdown, keep the command and profile identical and vary only the fixture behavior. A different command is intentionally rejected as incompatible.
+- **Still open:** no Windows 11 x64 machine was attached. Installer update, uninstall, portable-move, and live GUI/CLI parity remain unverified. The latest recorded GitHub CI run passed Linux tests/build and Windows x64 checks/tests, but CI is not a Windows 11 package lifecycle test.

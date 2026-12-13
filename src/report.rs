@@ -246,6 +246,30 @@ mod tests {
     }
 
     #[test]
+    fn inconclusive_report_explains_missing_data_and_incompatibility() {
+        let mut base = rec("b", 1000.0);
+        let mut cand = rec("c", 1000.0);
+        for record in [&mut base, &mut cand] {
+            record.metrics.cpu_time_ms = None;
+            record.metrics.peak_working_set_bytes = None;
+            record.metrics.avg_working_set_bytes = None;
+            record.metrics.peak_private_bytes = None;
+            record.metrics.avg_private_bytes = None;
+            record.metrics.sample_count = 0;
+        }
+        cand.command = vec!["different-command".into()];
+
+        let cmp = compare(&base, &cand, Threshold::default());
+        let text = render_comparison_console(&cmp);
+
+        assert!(text.contains("INCONCLUSIVE"));
+        assert!(text.contains("unavailable"));
+        assert!(text.contains("different commands"));
+        assert!(text.contains("no sampled memory or CPU metric"));
+        assert!(text.contains("resource samples"));
+    }
+
+    #[test]
     fn json_report_shape() {
         let base = rec("b", 1000.0);
         let cand = rec("c", 1000.0);
