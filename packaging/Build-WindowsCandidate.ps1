@@ -13,6 +13,33 @@ if ((Get-FileHash -LiteralPath $compiler -Algorithm SHA256).Hash -ine $compilerH
     throw 'The installer compiler does not match the pinned release asset.'
 }
 
+function Invoke-Compiler([string[]]$CommandArgs) {
+    # The pack tool has a Windows GUI subsystem. Wait for it to finish
+    # explicitly so inspect never races the creation of Setup.
+    $options = [Diagnostics.ProcessStartInfo]::new($compiler)
+    $options.UseShellExecute = $false
+    $options.CreateNoWindow = $true
+    $options.RedirectStandardOutput = $true
+    $options.RedirectStandardError = $true
+    foreach ($arg in $CommandArgs) { $options.ArgumentList.Add($arg) }
+    $run = [Diagnostics.Process]::Start($options)
+    try {
+        $stdout = $run.StandardOutput.ReadToEndAsync()
+        $stderr = $run.StandardError.ReadToEndAsync()
+        if (-not $run.WaitForExit(120000)) {
+            $run.Kill()
+            $run.WaitForExit()
+            throw 'The installer compiler did not finish within two minutes.'
+        }
+        if ($run.ExitCode -ne 0) {
+            throw "Installer compiler exit $($run.ExitCode): $($stderr.GetAwaiter().GetResult())"
+        }
+        return $stdout.GetAwaiter().GetResult()
+    } finally {
+        $run.Dispose()
+    }
+}
+
 $out = [IO.Path]::GetFullPath($OutputDir)
 if (Test-Path -LiteralPath $out) { throw 'Choose a new output folder.' }
 $source = git -C $root rev-parse --verify HEAD
@@ -48,8 +75,8 @@ try {
 
 $setup = Join-Path $out "TickGauge-v$version-x64-Setup.exe"
 $zip = Join-Path $out 'TickGauge-Portable.zip'
-$null = & $compiler pack --manifest $manifest --payload $payload --stub $compiler --out $setup --json
-$infoRaw = & $compiler inspect $setup --json
+$null = Invoke-Compiler @('pack', '--manifest', $manifest, '--payload', $payload, '--stub', $compiler, '--out', $setup, '--json')
+$infoRaw = Invoke-Compiler @('inspect', $setup, '--json')
 $info = $infoRaw | ConvertFrom-Json
 $setupHash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
 if (-not $info.bundle -or -not $info.crc_ok -or $info.sha256 -ne $setupHash -or
