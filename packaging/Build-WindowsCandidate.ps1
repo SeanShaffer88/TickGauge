@@ -61,17 +61,19 @@ $work = Join-Path $out 'work'
 $payload = Join-Path $work 'payload'
 New-Item -ItemType Directory -Path $payload -Force | Out-Null
 $oldTarget = $env:CARGO_TARGET_DIR
+Push-Location -LiteralPath $root
 try {
     $env:CARGO_TARGET_DIR = Join-Path $work 'target'
     cargo build --locked --release --features gui --target x86_64-pc-windows-msvc --manifest-path (Join-Path $root 'Cargo.toml') --jobs 3
     $original = Join-Path $env:CARGO_TARGET_DIR 'x86_64-pc-windows-msvc\release\buildbench.exe'
     Copy-Item -LiteralPath $original -Destination $payload
     $launcher = Join-Path $PSScriptRoot 'shortcut.rs'
-    rustc --edition 2021 --target x86_64-pc-windows-msvc -C opt-level=2 $launcher -o (Join-Path $work 'TickGauge.exe')
-    rustc --edition 2021 --target x86_64-pc-windows-msvc -C opt-level=2 --cfg cli_help $launcher -o (Join-Path $work 'TickGauge-CLI.exe')
+    rustc --edition 2021 --target x86_64-pc-windows-msvc -C target-feature=+crt-static -C opt-level=2 $launcher -o (Join-Path $work 'TickGauge.exe')
+    rustc --edition 2021 --target x86_64-pc-windows-msvc -C target-feature=+crt-static -C opt-level=2 --cfg cli_help $launcher -o (Join-Path $work 'TickGauge-CLI.exe')
     Copy-Item -LiteralPath (Join-Path $work 'TickGauge.exe'),(Join-Path $work 'TickGauge-CLI.exe') -Destination $payload
 } finally {
     $env:CARGO_TARGET_DIR = $oldTarget
+    Pop-Location
 }
 
 $setup = Join-Path $out "TickGauge-v$version-x64-Setup.exe"

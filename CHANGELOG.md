@@ -2,6 +2,7 @@
 
 ## v0.2.2
 
+- The Windows app and shortcuts include the Visual C++ runtime. A separate runtime install is not required.
 - The run command writes one JSON object with `--json`. If it compares the run, the result is in `comparison`.
 - Use a run's full ID or its tag to open a saved report.
 - The Windows Setup uses CrimsonInstall. The portable ZIP still contains `buildbench.exe`.

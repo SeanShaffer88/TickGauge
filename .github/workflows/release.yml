@@ -7,6 +7,7 @@ on:
       - "packaging/**"
       - "Cargo.toml"
       - "Cargo.lock"
+      - ".cargo/config.toml"
       - "src/**"
   workflow_dispatch:
 
