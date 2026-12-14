@@ -627,11 +627,14 @@ pub fn run_gui() -> Result<ExitCode, String> {
         let hinst = GetModuleHandleW(std::ptr::null());
         let wcname = class("BuildBenchWindow");
         let mut wc: WNDCLASSEXW = std::mem::zeroed();
+        wc.cbSize = std::mem::size_of::<WNDCLASSEXW>() as u32;
         wc.lpfnWndProc = Some(wnd_proc);
         wc.hInstance = hinst;
         wc.hbrBackground = CreateSolidBrush(BG) as HBRUSH;
         wc.lpszClassName = wcname.as_ptr();
-        RegisterClassExW(&wc);
+        if RegisterClassExW(&wc) == 0 {
+            return Err(format!("could not register the main window: {}", std::io::Error::last_os_error()));
+        }
 
         let title = wide("TickGauge - Performance Regression Bench");
         let hwnd = CreateWindowExW(
