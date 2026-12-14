@@ -1,0 +1,17 @@
+program_name = "TickGauge"
+version = "0.2.2"
+tagline = "Compare local performance runs."
+exe_name = "TickGauge.exe"
+publisher = "ProTechSean"
+license_file = "../LICENSE"
+default_scope = "system"
+default_desktop = false
+default_start_menu = true
+compression = "deflate"
+legacy_uninstall_keys = "{8F3C1A2E-7B4D-4E5A-9C6B-2D1F0A8E5B3C}_is1"
+
+[[extra_shortcut]]
+exe = "TickGauge-CLI.exe"
+name = "TickGauge CLI"
+desktop = false
+start_menu = true
