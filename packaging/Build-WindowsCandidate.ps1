@@ -67,8 +67,9 @@ try {
     $original = Join-Path $env:CARGO_TARGET_DIR 'x86_64-pc-windows-msvc\release\buildbench.exe'
     Copy-Item -LiteralPath $original -Destination $payload
     $launcher = Join-Path $PSScriptRoot 'shortcut.rs'
-    rustc --edition 2021 --target x86_64-pc-windows-msvc -C opt-level=2 $launcher -o (Join-Path $payload 'TickGauge.exe')
-    rustc --edition 2021 --target x86_64-pc-windows-msvc -C opt-level=2 --cfg cli_help $launcher -o (Join-Path $payload 'TickGauge-CLI.exe')
+    rustc --edition 2021 --target x86_64-pc-windows-msvc -C opt-level=2 $launcher -o (Join-Path $work 'TickGauge.exe')
+    rustc --edition 2021 --target x86_64-pc-windows-msvc -C opt-level=2 --cfg cli_help $launcher -o (Join-Path $work 'TickGauge-CLI.exe')
+    Copy-Item -LiteralPath (Join-Path $work 'TickGauge.exe'),(Join-Path $work 'TickGauge-CLI.exe') -Destination $payload
 } finally {
     $env:CARGO_TARGET_DIR = $oldTarget
 }
@@ -80,9 +81,13 @@ $infoRaw = Invoke-Compiler @('inspect', $setup, '--json')
 $info = $infoRaw | ConvertFrom-Json
 $setupHash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
 if (-not $info.bundle -or -not $info.crc_ok -or $info.sha256 -ne $setupHash -or
-    $info.config.program_name -ne 'TickGauge' -or $info.config.version -ne $version -or
-    $info.config.exe_name -ne 'TickGauge.exe') {
+    $info.program_name -ne 'TickGauge' -or $info.version -ne $version -or
+    $info.exe_name -ne 'TickGauge.exe') {
     throw 'The packed installer does not match the manifest.'
+}
+$expectedPayload = @('buildbench.exe', 'TickGauge-CLI.exe', 'TickGauge.exe')
+if (Compare-Object ($info.payload.path | Sort-Object) ($expectedPayload | Sort-Object) -CaseSensitive) {
+    throw 'The installer payload has unexpected files.'
 }
 $infoRaw | Set-Content -LiteralPath (Join-Path $out 'setup-inspect.json') -Encoding utf8
 Compress-Archive -LiteralPath (Join-Path $payload 'buildbench.exe') -DestinationPath $zip
