@@ -145,9 +145,11 @@ fn parse_env(pairs: &[String]) -> Result<Vec<(String, String)>, String> {
 fn resolve_run_id(store: &Store, id_or_tag: &str) -> Result<String, String> {
     // Match against the saved records only. Raw input never becomes a
     // file path here; the store guard checks ids again on load.
-    let mut matches: Vec<String> = store
-        .list_runs()
-        .map_err(|e| e.to_string())?
+    let runs = store.list_runs().map_err(|e| e.to_string())?;
+    if let Some(exact) = runs.iter().find(|r| r.id == id_or_tag) {
+        return Ok(exact.id.clone());
+    }
+    let mut matches: Vec<String> = runs
         .into_iter()
         .filter(|r| r.id.ends_with(&format!("_{id_or_tag}")) || r.tag == id_or_tag)
         .map(|r| r.id)
@@ -236,45 +238,47 @@ fn run_inner() -> Result<ExitCode, String> {
                 }
             }
 
-            if json {
-                println!("{}", serde_json::to_string_pretty(&run_json(&rec)).unwrap());
-            } else {
+            if !json {
                 println!("{}", render_run_console(&rec));
+                println!("saved run: {id}");
             }
-            println!("saved run: {id}");
 
             let baseline_id = if baseline_set {
                 Some(id.clone())
-            } else if baseline {
-                // The asked-for baseline was refused. Compare against
-                // the prior baseline, if one exists.
-                store.baseline_id().map_err(|e| e.to_string())?
             } else {
+                // If the requested baseline was refused, retain the prior one.
                 store.baseline_id().map_err(|e| e.to_string())?
             };
-            if compare || baseline_id.is_some() {
-                if let Some(bid) = baseline_id {
-                    if bid != id {
-                        let base = store.load_run(&bid).map_err(|e| e.to_string())?;
-                        let cmp = crate::compare::compare(
-                            &base,
-                            &rec,
-                            Threshold {
-                                pct: threshold_pct,
-                                abs: threshold_abs,
-                            },
-                        );
-                        if json {
-                            println!(
-                                "{}",
-                                serde_json::to_string_pretty(&comparison_json(&cmp)).unwrap()
-                            );
-                        } else {
-                            println!("{}", render_comparison_console(&cmp));
-                        }
-                        return Ok(verdict_exit_code(&cmp));
-                    }
+            let comparison = if compare || baseline_id.is_some() {
+                if let Some(bid) = baseline_id.filter(|bid| bid != &id) {
+                    let base = store.load_run(&bid).map_err(|e| e.to_string())?;
+                    Some(crate::compare::compare(
+                        &base,
+                        &rec,
+                        Threshold {
+                            pct: threshold_pct,
+                            abs: threshold_abs,
+                        },
+                    ))
+                } else {
+                    None
                 }
+            } else {
+                None
+            };
+
+            if json {
+                let mut payload = run_json(&rec);
+                if let Some(cmp) = &comparison {
+                    payload["comparison"] = comparison_json(cmp);
+                }
+                println!("{}", serde_json::to_string_pretty(&payload).unwrap());
+            }
+            if let Some(cmp) = comparison {
+                if !json {
+                    println!("{}", render_comparison_console(&cmp));
+                }
+                return Ok(verdict_exit_code(&cmp));
             }
             // A run that failed or timed out, with no comparison to
             // report, still exits non-zero: it did not succeed.

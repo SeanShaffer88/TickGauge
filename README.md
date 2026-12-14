@@ -126,7 +126,7 @@ buildbench compare v1.1.0 --against v1.0.0 --threshold-pct 3.0
 buildbench runs                 # list saved runs
 buildbench baseline show        # show current baseline
 buildbench baseline set v1.0.0  # point baseline at a run
-buildbench report v1.1.0 --json # dump one run as JSON
+buildbench report v1.1.0 --json # use a tag or the full run ID
 buildbench gui                  # desktop UI (Windows, --features gui)
 ```
 

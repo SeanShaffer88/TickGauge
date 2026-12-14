@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The run command writes one JSON object with `--json`. If it compares the run, the result is in `comparison`.
+- Use a run's full ID or its tag to open a saved report.
+
 ## v0.2.1
 
 - The release workflow no longer builds the MSI file.
