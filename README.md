@@ -10,9 +10,9 @@ Download the Windows release, or build from source with the steps below.
 
 [Downloads](https://github.com/SeanShaffer88/TickGauge/releases)
 
-Releases up to v0.1.0 use the older BuildBench name for their files. New releases use the TickGauge name for the product and the packages. The program file inside each package keeps the `buildbench.exe` name, so scripts and shortcuts that call it keep working.
+Releases up to v0.1.0 use the older BuildBench name for their files. New releases use the TickGauge name for the product and the packages. The program file keeps the `buildbench.exe` name for existing scripts.
 
-TickGauge measures **frame times, memory footprints, and execution speed** across software and game builds to **flag performance regressions early**. It ships as a single portable Windows executable with both a **headless CLI** (for CI, scripts, and AI coding agents) and a **dark, dockable desktop GUI** with full parity. It runs **100% locally — zero telemetry, zero ads**.
+TickGauge measures **frame times, memory footprints, and execution speed** across software and game builds to **flag performance regressions early**. It includes a command-line tool for scripts and a desktop interface. TickGauge stores its data locally and has no telemetry.
 
 ## Help and reference
 
@@ -48,7 +48,7 @@ cargo build --release --features gui --target x86_64-pc-windows-msvc
 buildbench gui
 ```
 
-Dark charcoal/crimson (Gruvbox Dark-inspired) window with a dockable left panel of collapsible drawers (Target, Run options, Actions), a results list, status bar, and plain-English tooltips on every control. Run / Save-as-Baseline / Compare mirror the CLI exactly.
+Dark charcoal/crimson (Gruvbox Dark-inspired) window with a dockable left panel of collapsible drawers (Target, Run options, Actions), a results list, status bar, and plain-English tooltips on every control. The desktop and CLI use the same report code. The packaged desktop still needs a same-record check on Windows 11 x64.
 
 ## Project layout
 
@@ -67,27 +67,24 @@ src/
 tests/e2e.rs     end-to-end runner/compare tests
 ```
 
-## Release packaging
+## Windows packages
 
-All artifacts are produced from a single release binary; no installer frameworks are required at runtime.
+| Package | Use |
+| --- | --- |
+| `TickGauge-v0.2.2-x64-Setup.exe` | Install with CrimsonInstall. Start Menu shortcuts open TickGauge or show CLI help. The desktop shortcut is optional. |
+| `TickGauge-Portable.zip` | Extract `buildbench.exe` and run it from a writable folder. It saves runs in `.buildbench` under the current working directory unless you set `--store`. |
 
-| Artifact | How |
-|----------|-----|
-| `TickGauge-Setup.exe` | Inno Setup script at `packaging/buildbench.iss` (see notes below) |
-| `TickGauge-Portable.zip` | zip the release `buildbench.exe` — fully portable, stores artifacts in `./.buildbench` next to the exe |
+The installed desktop saves runs in `%LOCALAPPDATA%\TickGauge\.buildbench`. The CLI still uses the working directory or `--store`. There is no MSI.
 
-> Packaging note: the owner picked this shape for this repo on 2026-12-11. The release ships one Setup.exe and one plain zip portable. The release ships no MSI.
+### Move from v0.2.1 Setup
 
-```powershell
-cargo build --release --features gui --target x86_64-pc-windows-msvc
-# Portable:
-Compress-Archive target\x86_64-pc-windows-msvc\release\buildbench.exe TickGauge-Portable.zip
-# Setup.exe:  iscc packaging\buildbench.iss
-```
+1. Back up the `.buildbench` folders you want to keep. They are in the folders where you ran TickGauge. Keep the backup outside the install folder.
+2. Uninstall v0.2.1 in Windows Settings. The new Setup refuses to replace a registered Inno Setup installation. It does not move the old run folders.
+3. Install v0.2.2. To open the old runs from the installed desktop, copy the saved `.buildbench` folder into `%LOCALAPPDATA%\TickGauge` for that Windows account.
 
-Pushing a `v*.*.*` tag triggers `.github/workflows/release.yml`, which builds the Windows binary and publishes both artifacts (`TickGauge-Setup.exe`, `TickGauge-Portable.zip`) to the GitHub release automatically.
+### Test a candidate
 
-The app is portable by design: it writes only to a `.buildbench/` directory in the current working directory and never touches the network or registry.
+See [Windows candidate checks](packaging/README.md) for the build and test steps. GitHub Actions stages the Windows packages for testing. The stage workflow does not publish a release.
 
 ## Privacy
 
@@ -150,7 +147,9 @@ buildbench run --tag "$GIT_SHA" --baseline -- .
 buildbench run --tag "$CANDIDATE_SHA" --json -- . || echo "REGRESSION: see JSON report above"
 ```
 
-The JSON report contains `status` (`pass`, `fail`, or `inconclusive`), `passed`, `reasons[]`, `measured[]`, sample counts, and per-metric `baseline`/`candidate`/`delta_pct`/`regressed` fields. A metric a run did not measure reports `null`, never zero. A metric with a zero baseline carries `"zero_baseline": true` and a `null` delta, because no honest percent exists.
+`run --json` writes one JSON object. If the run includes a comparison, its result is in the `comparison` field. `compare --json` writes the comparison by itself.
+
+The JSON comparison contains `status` (`pass`, `fail`, or `inconclusive`), `passed`, `reasons[]`, `measured[]`, sample counts, and per-metric `baseline`/`candidate`/`delta_pct`/`regressed` fields. A metric a run did not measure reports `null`, never zero. A metric with a zero baseline carries `"zero_baseline": true` and a `null` delta, because no honest percent exists.
 
 ## Testing
 
@@ -164,7 +163,7 @@ cargo check --target x86_64-pc-windows-msvc --features gui   # verify Windows GU
 ## Tested platforms and limits
 
 - The CLI core and the full test suite run on Linux. The Windows GUI code compiles for `x86_64-pc-windows-msvc` and its unit tests run in CI on Windows.
-- Not yet proven on a real Windows 11 x64 machine: the packaged GUI and CLI running the same fixture, and install, upgrade, uninstall, and portable-move tests with saved runs kept. Treat the Windows package proof as open until that test runs.
+- Not yet proven on a real Windows 11 x64 machine: the packaged desktop and CLI running the same fixture, migration from v0.2.1, and install, reinstall, uninstall, and portable-move tests with saved runs kept. Treat the Windows package proof as open until that test runs.
 - Resource sampling reads process data on Linux and Windows. Other Unix systems run the target and time it, but memory and CPU fields report as unavailable.
 - A run's kept stdout and stderr each cap at 1 MiB by default. Output past the cap is drained and dropped, and the run flags the stream as truncated.
 - Frame samples must be finite, not negative, and at most 3,600,000 ms. Bad samples are dropped on every input shape.

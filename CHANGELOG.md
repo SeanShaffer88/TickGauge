@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## v0.2.2
 
 - The run command writes one JSON object with `--json`. If it compares the run, the result is in `comparison`.
 - Use a run's full ID or its tag to open a saved report.
+- The Windows Setup uses CrimsonInstall. The portable ZIP still contains `buildbench.exe`.
+- The installed desktop saves runs in `%LOCALAPPDATA%\TickGauge\.buildbench`. The CLI still uses the working directory or `--store`.
+- Before you move from v0.2.1 Setup, back up your `.buildbench` folders outside the install folder. Uninstall v0.2.1 first. The new Setup does not replace the old Inno Setup or move its run folders.
 
 ## v0.2.1
 
