@@ -1,40 +1,46 @@
-name: Release
+name: Stage Windows candidate
 
 on:
-  push:
-    tags: ["v*.*.*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "packaging/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".cargo/config.toml"
+      - "src/**"
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-windows:
+  stage-windows:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
-          targets: x86_64-pc-windows-msvc
-      - name: Build release binary (CLI + GUI)
-        run: cargo build --release --features gui --target x86_64-pc-windows-msvc
-
-      - name: TickGauge-Portable.zip
+          target: x86_64-pc-windows-msvc
+      - name: Stage the pinned Windows candidate
         shell: pwsh
         run: |
-          $exe = "target\x86_64-pc-windows-msvc\release\buildbench.exe"
-          Compress-Archive -Path $exe -DestinationPath TickGauge-Portable.zip -Force
-
-      - name: Install Inno Setup and build TickGauge-Setup.exe
-        shell: pwsh
-        run: |
-          choco install innosetup -y
-          iscc packaging\buildbench.iss
-
-      - name: Publish GitHub release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create ${{ github.ref_name }} `
-            packaging\Output\TickGauge-Setup.exe TickGauge-Portable.zip `
-            --title "TickGauge ${{ github.ref_name }}" --notes "Offline, portable build-performance regression tool. See README for CLI usage."
+          $stub = Join-Path $env:RUNNER_TEMP 'CrimsonInstall-v0.17.0-x64-Setup.exe'
+          $uri = 'https://github.com/SeanShaffer88/CrimsonInstall/releases/download/v0.17.0/CrimsonInstall-v0.17.0-x64-Setup.exe'
+          Invoke-WebRequest -Uri $uri -OutFile $stub
+          ./packaging/Build-WindowsCandidate.ps1 -CompilerPath $stub -OutputDir (Join-Path $env:RUNNER_TEMP 'tickgauge-candidate')
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TickGauge-windows-candidate
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/tickgauge-candidate/TickGauge-Portable.zip
+            ${{ runner.temp }}/tickgauge-candidate/TickGauge-*-x64-Setup.exe
+            ${{ runner.temp }}/tickgauge-candidate/SHA256SUMS.txt
+            ${{ runner.temp }}/tickgauge-candidate/candidate.json
+            ${{ runner.temp }}/tickgauge-candidate/setup-inspect.json
